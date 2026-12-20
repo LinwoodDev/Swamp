@@ -1,17 +1,15 @@
 ---
-title: "Build your own"
+title: Build from source
 ---
 
-![Nightly release version](https://img.shields.io/badge/dynamic/yaml?color=1CC637&label=Nightly&query=%24.version&url=https%3A%2F%2Fraw.githubusercontent.com%2FLinwoodDev%2FSwamp%2Fnightly%2Fserver%2Fpubspec.yaml&style=for-the-badge)
-
-It is very easy to build the binaries.
-
-Install dart and build the server using:
+Install Git and the [Dart SDK](https://dart.dev/get-dart) version required by [server/pubspec.yaml](https://github.com/LinwoodDev/Swamp/blob/develop/server/pubspec.yaml).
 
 ```bash
-cd server
+git clone --branch develop https://github.com/LinwoodDev/Swamp.git
+cd Swamp/server
 dart pub get
-dart compile exe
+dart compile exe bin/swamp.dart
 ```
 
-The executable can be found in `bin/swamp.exe`.
+Run `./bin/swamp.exe` on Linux or macOS, or `.\bin\swamp.exe` in Windows PowerShell.
+See the [setup guide](/docs/v1/setup/) to configure the server.

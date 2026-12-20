@@ -2,30 +2,16 @@
 title: API Reference
 ---
 
-:::caution
-
-This documentation is work in progress and may contain errors or incomplete information. Please reffer to [Official Dart Client](https://github.com/LinwoodDev/Swamp/tree/develop/api) for aditional client implementation details.
-
-:::
-
-The current Swamp wire protocol version is `1`.
-
-:::note
-
-Room flags are part of the wire format. Server configuration can reject
-unsupported flags, such as dark rooms when `noDarkRooms` is enabled.
-
-:::
+Swamp uses wire protocol version `1`. See the [Dart client](https://github.com/LinwoodDev/Swamp/tree/develop/api) for an implementation.
 
 ## `GET /info`
 
-Returns information about the server like the name but no sensitive information.
+Returns public server settings and the number of active rooms and players in rooms. The configured description appears as `name`, which defaults to `Swamp Server`.
 
 ### Response
 
 ```json
 {
-  "description": "A simple server",
   "name": "Swamp",
   "rooms": 2,
   "players": 5,
@@ -43,14 +29,13 @@ the server supports.
 
 ## Websocket: `GET`
 
-Connect to the websocket to receive real-time updates.
+Connect to `ws://127.0.0.1:8080/ws` for a local server. Each binary WebSocket message starts with a one-byte command or event ID. The tables below describe the payload that follows it. Two-byte integers use big-endian byte order.
 
 ### Protocol Version Negotiation
 
-The client **must** specify its protocol version using the `Sec-WebSocket-Protocol` header during the upgrade handshake.
-The subprotocol format is `swamp-<version>` (e.g. `swamp-1`).
+Send `Sec-WebSocket-Protocol: swamp-1` during the upgrade handshake. The server also accepts connections that omit this header.
 
-If the server does not support the requested version, it responds with HTTP `400 Bad Request` and a JSON body:
+If none of the offered versions match, the server returns HTTP `400 Bad Request` with the following JSON body.
 
 ```json
 {
@@ -63,7 +48,7 @@ Clients should fetch `/info` first to discover supported protocol versions befor
 
 ### Authentication
 
-When authentication is enabled, the client must send the
+When the server requires authentication for connections, the client must send the
 [Authenticate](#authenticate) command immediately after the WebSocket opens.
 Until the server returns `Authenticated`, all other commands are blocked. An
 invalid token, a per-user connection-limit violation, an early non-auth command,
@@ -83,17 +68,17 @@ handshake headers. Use `wss` in production.
 
 #### Room Info Update (`0x01`) {#room-info-update}
 
-If we change a room or request a room info.
+Sent after you create or join a room.
 
 |                |                       |                   |                 |
 | -------------- | --------------------- | ----------------- | --------------- |
-| Flags (1 Byte) | Max Players (2 Bytes) | Your ID (2 Bytes) | Room ID (Bytes) |
+| Flags (1 Byte) | Max Players (2 Bytes) | Your ID (2 Bytes) | Room ID (8 Bytes) |
 
 See [Room Flags](#room-flags) for more information.
 
 #### Welcome (`0x02`) {#welcome}
 
-If you join the server.
+Sent when the connection is ready and after removal from a room by a kick or host departure.
 
 No payload.
 
@@ -108,7 +93,7 @@ Authentication failed and the server will close the connection. No payload.
 
 #### Kicked from room (`0x03`) {#kicked-from-room}
 
-If you are kicked from a room.
+Sent when the host removes you or leaves the room.
 
 |               |                  |
 | ------------- | ---------------- |
@@ -126,7 +111,7 @@ If you are kicked from a room.
 
 #### Room join failed (`0x04`) {#room-join-failed}
 
-If you want to join a room but it fails.
+Sent when the server rejects a join request.
 
 |               |
 | ------------- |
@@ -145,7 +130,7 @@ If you want to join a room but it fails.
 
 #### Room creation failed (`0x05`) {#room-creation-failed}
 
-If you create a room but it fails.
+Sent when the server rejects a creation request.
 
 |               |
 | ------------- |
@@ -163,8 +148,7 @@ If you create a room but it fails.
 
 #### Player Joined (`0x06`) {#player-joined}
 
-*Dark Room Event*
-Notification that a player has joined the room.
+Sent to every player in the room, including the new player.
 
 |                     |
 | ------------------- |
@@ -172,8 +156,7 @@ Notification that a player has joined the room.
 
 #### Player Left (`0x07`) {#player-left}
 
-*Dark Room Event*
-Notification that a player has left the room.
+Sent to the remaining players when someone leaves or is kicked.
 
 |                     |
 | ------------------- |
@@ -181,8 +164,7 @@ Notification that a player has left the room.
 
 #### Player List (`0x08`) {#player-list}
 
-*Dark Room Event (toggleable), but returns empty error if not permitted*
-List of players currently in the room.
+Lists all player IDs in response to [Get Connected Players](#get-connected-players). Outside a room, the list has length zero.
 
 |                  |                     | ... |
 | ---------------- | ------------------- | --- |
@@ -204,17 +186,16 @@ Must be the first command when authentication is required.
 | ------------------- | --------------- |
 | Player ID (2 Bytes) | Message (Bytes) |
 
-Send a message to the receiver.
-There are some special player ids:
+Use the recipient’s player ID or one of these special player IDs.
 
-- `0` - Send to all players
+- `0` - Send to all other players
 - `1` - Send to the host
 
 #### Join Room (`0x01`) {#join-room}
 
 |                 |
 | --------------- |
-| Room ID (Bytes) |
+| Room ID (8 Bytes) |
 
 #### Leave Room (`0x02`) {#leave-room}
 
@@ -226,7 +207,7 @@ No payload.
 | -------------- | ------------------------------- |
 | Flags (1 Byte) | Max Players (2 Bytes, optional) |
 
-If Max Players is not set or set to `0`, the server will use the default value.
+Capacity includes the host. If you omit the limit, set it to `0`, or exceed the server limit, the server uses `maxPlayersPerRoom`.
 
 #### Kick Player (`0x04`) {#kick-player}
 
@@ -242,9 +223,7 @@ No payload.
 
 #### Set Application (`0x06`) {#set-application}
 
-Allows you to restrict the supported rooms.
-This is useful if you want to prevent users from joining rooms created by other applications (e.g. different games).
-When set, you can only join rooms created by users with the same application identifier.
+Set an application ID before creating or joining a room. The room inherits the host’s application ID at creation. The server rejects a join if both sides have an ID and the IDs differ. If either ID is unset, the server skips this check.
 
 |                        |
 | ---------------------- |
@@ -254,8 +233,14 @@ Send an empty byte array to remove the application restriction.
 
 ## Room Flags
 
-| Flag | Description                                                                                          |
-| ---- | ---------------------------------------------------------------------------------------------------- |
-| 0x01 | Dark Room (Restrict some events to only be seen by the host)                                         |
-| 0x02 | Toggle Player Visibility (On dark rooms, players can see each other, on normal rooms, they can't)    |
-| 0x04 | Switch Host on Host Leave (If the host leaves, the host will be changed instead of closing the room) |
+Combine flags with bitwise OR. The server returns the flags in [Room Info Update](#room-info-update).
+
+| Flag | Meaning | Current server behavior |
+| ---- | ------- | ----------------------- |
+| `0x01` | Dark room | Rejects creation when `noDarkRooms` is enabled. |
+| `0x02` | Player visibility | All players still receive join and leave events and can request the player list. |
+| `0x04` | Switch host on leave | The room still closes when the host leaves. |
+
+:::caution
+The current server exposes player IDs to room members even in dark rooms. Do not rely on these flags to hide membership.
+:::

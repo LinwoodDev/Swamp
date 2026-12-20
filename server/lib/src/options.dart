@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:args/args.dart';
-import 'package:consoler/consoler.dart';
+import 'package:consoler/consoler.dart' show LogLevel;
 
 /// Startup options for the standalone server.
 final class SwampServerOptions {

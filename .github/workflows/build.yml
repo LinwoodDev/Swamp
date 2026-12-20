@@ -103,6 +103,8 @@ jobs:
   deploy:
     runs-on: ubuntu-24.04
     if: github.event_name != 'pull_request'
+    permissions:
+      contents: write
     outputs:
       version: ${{ steps.setup.outputs.SWAMP_VERSION }}
     needs:
@@ -168,28 +170,13 @@ jobs:
           done
 
           echo "SHA256 hashes for files starting with 'linwood-swamp' saved to $output_file"
-      - name: 🚀 Deploy stable
-        if: ${{ github.ref == 'refs/tags/stable' || (github.event_name == 'release' && !github.event.release.prerelease) }}
+      - name: 🚀 Deploy release alias
+        if: ${{ github.ref == 'refs/tags/stable' || github.ref == 'refs/tags/nightly' }}
         uses: softprops/action-gh-release@v3
-        continue-on-error: true
         with:
           prerelease: true
-          tag_name: stable
-          files: |
-            linwood-swamp-server-linux-x86_64.tar.gz
-            linwood-swamp-server-linux-arm64.tar.gz
-            linwood-swamp-server-windows-x86_64.zip
-            linwood-swamp-server-macos.zip
-            checksums.txt
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: 🚀 Deploy nightly
-        if: ${{ github.ref == 'refs/tags/nightly' }}
-        uses: softprops/action-gh-release@v3
-        continue-on-error: true
-        with:
-          prerelease: true
-          tag_name: nightly
+          tag_name: ${{ github.ref_name }}
+          fail_on_unmatched_files: true
           files: |
             linwood-swamp-server-linux-x86_64.tar.gz
             linwood-swamp-server-linux-arm64.tar.gz
@@ -208,10 +195,10 @@ jobs:
         run: dart tools/set_version.dart --notes "${RELEASE_TAG#v}" > release-notes.txt
       - name: Release
         uses: softprops/action-gh-release@v3
-        continue-on-error: true
         if: startsWith(github.ref, 'refs/tags/v')
         with:
           body_path: release-notes.txt
+          fail_on_unmatched_files: true
           files: |
             linwood-swamp-server-linux-x86_64.tar.gz
             linwood-swamp-server-linux-arm64.tar.gz

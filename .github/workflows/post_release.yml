@@ -1,6 +1,6 @@
 name: Post Release Actions
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: post-release-${{ github.event.release.tag_name }}
@@ -14,26 +14,14 @@ jobs:
   update-release-tags:
     if: startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
-    env:
-      TAG_NAME: ${{ github.event.release.tag_name }}
-      IS_PRERELEASE: ${{ github.event.release.prerelease }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
-          
-      - name: Add nightly tag
-        if: startsWith(env.TAG_NAME, 'v') && env.IS_PRERELEASE == 'true'
-        shell: bash
-        run: |
-          git tag -f nightly
-          git push -f origin nightly
-      
-      - name: Add stable tag
-        if: startsWith(env.TAG_NAME, 'v') && env.IS_PRERELEASE == 'false'
-        shell: bash
-        run: |
-          git tag -f stable
-          git push -f origin stable
+          # Tag pushes must trigger the Dart build workflow.
+          token: ${{ secrets.CI_PAT }}
+
+      - name: Update release alias
+        env:
+          RELEASE_ALIAS: ${{ github.event.release.prerelease && 'nightly' || 'stable' }}
+        run: git push --force origin "HEAD:refs/tags/$RELEASE_ALIAS"

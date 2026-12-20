@@ -368,18 +368,12 @@ class SwampServer extends NetworkerSocketServer {
   }
 
   @override
-  Future<void> close() {
-    final pending = _closeFuture;
-    if (pending != null) return pending;
-    _consoler.dispose();
-    _spamLimiter.dispose();
-    final parentClose = super.close();
-    return _closeFuture = _closeServer(parentClose);
-  }
+  Future<void> close() => _closeFuture ??= _closeServer(super.close());
 
   Future<void> _closeServer(Future<void> parentClose) async {
+    _spamLimiter.dispose();
     try {
-      await parentClose;
+      await Future.wait<void>([_consoler.dispose(), parentClose]);
     } finally {
       await _authenticationManager?.close();
     }

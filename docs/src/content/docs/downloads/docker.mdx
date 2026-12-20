@@ -2,29 +2,33 @@
 title: Docker
 ---
 
-![Nightly release version](https://img.shields.io/badge/dynamic/yaml?color=1CC637&label=Nightly&query=%24.version&url=https%3A%2F%2Fraw.githubusercontent.com%2FLinwoodDev%2FSwamp%2Fnightly%2Fserver%2Fpubspec.yaml&style=for-the-badge)
+## Run the server
 
-### Dockerhub
-
-The docker image is available on [Dockerhub](https://hub.docker.com/r/linwooddev/swamp).
-
-You can pull the latest version of the image from Dockerhub using:
+Pull the image from [Docker Hub](https://hub.docker.com/r/linwooddev/swamp) and start Swamp on port `8080`.
 
 ```bash
-docker pull linwooddev/swamp
+docker pull linwooddev/swamp:latest
+docker run -d --name swamp -p 8080:8080 linwooddev/swamp:latest
+docker logs swamp
 ```
 
-The tags are:
+To use a different host port, change the first number in `8080:8080`.
+See the [setup guide](/docs/v1/setup/) for configuration options.
 
-- `:latest` is the current main branch
-- `:dev` is the current develop branch
-- `:stable` is the latest stable release (like the git tag)
-- `:nightly` is the latest nightly release (like the git tag)
-- Tags starting with `:v` are releases
+## Choose a tag
 
-Start the server using: `docker run -p 8080:80 -d linwooddev/swamp`.
+| Tag | Source |
+| --- | --- |
+| `latest` | Main branch |
+| `dev` | Develop branch |
+| `nightly` | [Nightly build](/community/nightly/) |
+| `v<version>` | Specific release |
 
-### Selfbuilding
+## Build a local image
 
-Clone the repository and build thHe `Dockerfile` using: `docker build -t linwood-swamp`.
-Start the server using: `docker run -p 8080:80 -d linwood-swamp`.
+Run these commands from the root of the [Swamp repository](https://github.com/LinwoodDev/Swamp).
+
+```bash
+docker build -t linwood-swamp .
+docker run -d -p 8080:8080 linwood-swamp
+```

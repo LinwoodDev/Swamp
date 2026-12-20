@@ -1,40 +1,78 @@
 ---
 title: Linwood Swamp
-description: Universal Simple Web-Socket Application Messaging Proxy for Linwood Apps
+description: Host a WebSocket server for shared documents, multiplayer games, and other apps that use the Swamp protocol.
 template: splash
 hero:
-  tagline: Universal Simple Web-Socket Application Messaging Proxy for Linwood Apps
+  tagline: Give your app a place to meet. Host a WebSocket server where people can join a room and exchange messages in real time.
   image:
     file: /public/img/logo.svg
   actions:
-    - text: Download
+    - text: Download Swamp
       link: /downloads/
       icon: download
       variant: primary
-    - text: Getting started
-      link: /docs/v1/intro/
-      icon: document
-    - text: Blog
-      link: https://linwood.dev/swamp
-      icon: external
+    - text: Set up a server
+      link: /docs/v1/setup/
+      icon: rocket
+      variant: secondary
+    - text: Read the protocol
+      link: /docs/v1/api/
+      icon: open-book
       variant: secondary
 ---
 
-import { LinkCard, Card, CardGrid } from '@astrojs/starlight/components';
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import Landing from '@linwooddev/starlight-style/components/Landing.astro';
 
-## Principles
+<Landing>
+
+<section class="landing-feature">
+<div class="landing-feature__copy">
+
+  ## Share a room code
+
+  A host creates a room and shares its code. Guests enter the code in their app to join. Everyone can send a message to the whole room or choose a single recipient.
+
+  When the host leaves, the room closes. [See how rooms work](/docs/v1/intro/).
+
+</div>
+<div class="landing-feature__visual">
+  <img src="/img/room.svg" width="900" height="420" alt="A host sends one message to Swamp, which forwards it to both guests in the room." />
+</div>
+</section>
+
+## What can you do with Swamp?
 
 <CardGrid stagger>
-	<Card title="Cross platform" icon="laptop">
-		You can start the server on windows, linux or mac.
-	</Card>
-	<Card title="Universal" icon="puzzle">
-		The server can be used for any app that implements the swamp protocol. The protocol is simple and easy to implement.
-	</Card>
-	<Card title="Customizable" icon="pencil">
-		The server has a settings file that can be used to customize the server to your needs. Additionally you can use the server as a library in your own project.
-	</Card>
-	<Card title="Open API" icon="open-book">
-		All api endpoints are documented and can be used to create your own client or server.
-	</Card>
+  <Card title="Draw together" icon="pencil">
+    Use [Linwood Butterfly](https://butterfly.linwood.dev/) to share a canvas. Each participant can see the strokes others add as they draw.
+  </Card>
+  <Card title="Host a game" icon="puzzle">
+    Bring friends together in [Linwood Setonix](https://setonix.linwood.dev/). A room keeps each table’s messages separate from other games on the server.
+  </Card>
+  <Card title="Run your own server" icon="laptop">
+    Choose Linux, macOS, Windows, or Docker. Set limits on rooms and players, and decide who can create a room.
+  </Card>
+  <Card title="Connect your own app" icon="code-branch">
+    Use the Dart client or implement the WebSocket protocol in another language. Your app decides what each message means.
+  </Card>
 </CardGrid>
+
+<div class="landing-heading">
+
+  ## Try Swamp locally
+
+</div>
+
+Swamp is still in development. Start with a local test before inviting others to connect.
+
+<CardGrid>
+  <LinkCard title="Download the server" description="Choose a build for your operating system." href="/downloads/" />
+  <LinkCard title="Run with Docker" description="Start a container and check the server logs." href="/downloads/docker/" />
+  <LinkCard title="Build from source" description="Compile the server with the Dart SDK." href="/downloads/build-your-own/" />
+  <LinkCard title="Explore the API" description="Look up packet formats and follow the room lifecycle." href="/docs/v1/api/" />
+</CardGrid>
+
+[Join the community](/community/) to ask questions or share your project. Follow the [Swamp blog](https://linwood.dev/swamp) for project news.
+
+</Landing>

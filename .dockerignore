@@ -1,7 +1,8 @@
 .dockerignore
 Dockerfile
 build/
-.dart_tool/
+**/.dart_tool/
+**/doc/api/
 .git/
 .github/
 .gitignore

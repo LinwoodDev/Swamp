@@ -1,20 +1,27 @@
 ---
-title: MacOS
+title: macOS
 ---
 
-![Nightly release version](https://img.shields.io/badge/dynamic/yaml?color=1CC637&label=Nightly&query=%24.version&url=https%3A%2F%2Fraw.githubusercontent.com%2FLinwoodDev%2FSwamp%2Fnightly%2Fserver%2Fpubspec.yaml&style=for-the-badge)
+![Nightly release version](https://img.shields.io/badge/dynamic/yaml?color=4d55d8&label=Nightly&query=%24.version&url=https%3A%2F%2Fraw.githubusercontent.com%2FLinwoodDev%2FSwamp%2Fnightly%2Fserver%2Fpubspec.yaml&style=for-the-badge)
 
-import { Tabs, TabItem, CardGrid } from '@astrojs/starlight/components';
+import { CardGrid } from '@astrojs/starlight/components';
 import DownloadButton from '/src/components/DownloadButton.astro';
 
-## Links
+## Nightly builds
 
-<Tabs>
-<TabItem label="Nightly">
-  <CardGrid>
-    <DownloadButton href="https://github.com/LinwoodDev/swamp/releases/download/nightly/linwood-swamp-server-macos.zip" title="Server"/>
-  </CardGrid>
-</TabItem>
-</Tabs>
+<CardGrid>
+  <DownloadButton href="https://github.com/LinwoodDev/Swamp/releases/download/nightly/linwood-swamp-server-macos.zip" title="macOS server (ZIP)"/>
+</CardGrid>
 
-Read more about the nightly version of Swamp [here](/community/nightly).
+[Learn about nightly builds](/community/nightly/).
+
+## Start the server
+
+Unzip the archive and open the extracted `server-build-macos` folder in Terminal.
+
+```bash
+chmod +x swamp.exe
+./swamp.exe
+```
+
+Swamp listens on port `8080` by default. See the [setup guide](/docs/v1/setup/) for configuration options.

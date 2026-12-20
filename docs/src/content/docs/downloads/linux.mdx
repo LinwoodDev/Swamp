@@ -2,28 +2,29 @@
 title: Linux
 ---
 
-![Nightly release version](https://img.shields.io/badge/dynamic/yaml?color=1CC637&label=Nightly&query=%24.version&url=https%3A%2F%2Fraw.githubusercontent.com%2FLinwoodDev%2FSwamp%2Fnightly%2Fserver%2Fpubspec.yaml&style=for-the-badge)
+![Nightly release version](https://img.shields.io/badge/dynamic/yaml?color=4d55d8&label=Nightly&query=%24.version&url=https%3A%2F%2Fraw.githubusercontent.com%2FLinwoodDev%2FSwamp%2Fnightly%2Fserver%2Fpubspec.yaml&style=for-the-badge)
 
-
-import {CardGrid, LinkCard, TabItem, Tabs} from '@astrojs/starlight/components';
+import { CardGrid } from '@astrojs/starlight/components';
 import DownloadButton from '/src/components/DownloadButton.astro';
 
-:::note
+## Nightly builds
 
-Please use the flatpak version if possible.
-Otherwise you need to install `libsecret-1-dev` and `libjsoncpp-dev`.
+<CardGrid>
+  <DownloadButton href="https://github.com/LinwoodDev/Swamp/releases/download/nightly/linwood-swamp-server-linux-x86_64.tar.gz" title="Server (x86_64)"/>
+  <DownloadButton href="https://github.com/LinwoodDev/Swamp/releases/download/nightly/linwood-swamp-server-linux-arm64.tar.gz" title="Server (ARM64)"/>
+</CardGrid>
 
-:::
+[Learn about nightly builds](/community/nightly/).
 
-## Binaries
+## Start the server
 
-<Tabs>
-<TabItem label="Nightly">
-  <CardGrid>
-    <DownloadButton href="https://github.com/LinwoodDev/Swamp/releases/download/nightly/linwood-swamp-server-linux-x86_64.tar.gz" title="Server (x86_64)"/>
-    <DownloadButton href="https://github.com/LinwoodDev/Swamp/releases/download/nightly/linwood-swamp-server-linux-arm64.tar.gz" title="Server (ARM64)"/>
-  </CardGrid>
-</TabItem>
-</Tabs>
+Run `uname -m` to check your architecture. Choose x86_64 for `x86_64` or ARM64 for `aarch64`.
 
-Read more about the nightly version of Swamp [here](/community/nightly).
+Extract the archive and run these commands from the extracted directory.
+
+```bash
+chmod +x swamp.exe
+./swamp.exe
+```
+
+Swamp listens on port `8080` by default. See the [setup guide](/docs/v1/setup/) for configuration options.

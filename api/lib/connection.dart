@@ -8,8 +8,9 @@ import 'package:cryptography_plus/cryptography_plus.dart';
 import 'package:networker/networker.dart';
 import 'package:networker_crypto/e2ee.dart';
 import 'package:rxdart/rxdart.dart';
-import 'models.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
+
+import 'models.dart';
 
 export 'models.dart';
 
@@ -264,17 +265,17 @@ class SwampConnection extends RawSwampConnection {
     );
   }
 
-  Stream<KickReason> get onKicked => registerNamedFunction(
-    SwampEvent.kicked,
-  ).read.map((packet) => KickReason.fromValue(packet.data[0]));
+  Stream<KickReason> get onKicked =>
+      registerNamedFunction(SwampEvent.kicked).read
+          .map((packet) => KickReason.fromValue(packet.data[0]));
 
-  Stream<JoinFailedReason> get onJoinFailed => registerNamedFunction(
-    SwampEvent.roomJoinFailed,
-  ).read.map((packet) => JoinFailedReason.fromValue(packet.data[0]));
+  Stream<JoinFailedReason> get onJoinFailed =>
+      registerNamedFunction(SwampEvent.roomJoinFailed).read
+          .map((packet) => JoinFailedReason.fromValue(packet.data[0]));
 
-  Stream<CreationFailedReason> get onCreationFailed => registerNamedFunction(
-    SwampEvent.roomCreationFailed,
-  ).read.map((packet) => CreationFailedReason.fromValue(packet.data[0]));
+  Stream<CreationFailedReason> get onCreationFailed =>
+      registerNamedFunction(SwampEvent.roomCreationFailed).read
+          .map((packet) => CreationFailedReason.fromValue(packet.data[0]));
 
   Stream<RoomInfo> get onRoomInfo => _onRoomInfo.stream;
 
@@ -295,13 +296,11 @@ class SwampConnection extends RawSwampConnection {
   }) : messagePipe = SimpleNetworkerPipe() {
     final channelPipe = InternalChannelPipe(bytes: 2, channel: kAnyChannel);
     if (e2eePipe != null) {
-      registerNamedFunction(
-        SwampEvent.message,
-      ).connect(channelPipe..connect(e2eePipe!..connect(messagePipe)));
+      registerNamedFunction(SwampEvent.message)
+          .connect(channelPipe..connect(e2eePipe!..connect(messagePipe)));
     } else {
-      registerNamedFunction(
-        SwampEvent.message,
-      ).connect(channelPipe..connect(messagePipe));
+      registerNamedFunction(SwampEvent.message)
+          .connect(channelPipe..connect(messagePipe));
     }
     _initFunctions();
   }
@@ -430,12 +429,10 @@ class SwampConnection extends RawSwampConnection {
       }
       close();
     });
-    registerNamedFunction(
-      SwampEvent.roomJoinFailed,
-    ).read.listen((packet) => close());
-    registerNamedFunction(
-      SwampEvent.roomCreationFailed,
-    ).read.listen((packet) => close());
+    registerNamedFunction(SwampEvent.roomJoinFailed).read
+        .listen((packet) => close());
+    registerNamedFunction(SwampEvent.roomCreationFailed).read
+        .listen((packet) => close());
     registerNamedFunction(SwampEvent.playerJoined).read.listen((packet) {
       final data = packet.data;
       if (data.length < 2) return;

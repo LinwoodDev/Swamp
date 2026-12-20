@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" viewBox="0 0 900 420">
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.5" fill="#343960"/>
+    </pattern>
+    <g id="client" stroke="#b6beff" fill="#252954" stroke-width="4">
+      <rect x="-46" y="-35" width="92" height="64" rx="8"/>
+      <path d="M-59 39h118" stroke-linecap="round"/>
+      <path d="M-19 -14l11 11-11 11M1 8h17" fill="none" stroke="#6af399" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path d="M0 0L6 3 0 6Z" fill="#6af399"/>
+    </marker>
+  </defs>
+  <rect width="900" height="420" fill="#131630"/>
+  <rect width="900" height="420" fill="url(#grid)"/>
+  <g fill="none" stroke="#6af399" stroke-width="4" marker-end="url(#arrow)">
+    <path d="M202 190H356"/>
+    <path d="M540 190H585Q620 190 620 155V130Q620 95 655 95H696"/>
+    <path d="M540 190H585Q620 190 620 225V250Q620 285 655 285H696"/>
+  </g>
+  <use href="#client" x="125" y="190"/>
+  <use href="#client" x="775" y="95"/>
+  <use href="#client" x="775" y="285"/>
+  <g fill="#4d55d8" stroke="#a9afff" stroke-width="3">
+    <rect x="375" y="132" width="150" height="52" rx="12"/>
+    <rect x="375" y="196" width="150" height="52" rx="12"/>
+  </g>
+  <g fill="#6af399">
+    <circle cx="401" cy="158" r="7"/>
+    <circle cx="401" cy="222" r="7"/>
+  </g>
+  <path d="M462 158h38M462 222h38" stroke="white" stroke-width="6" stroke-linecap="round"/>
+  <g fill="#f3f5ff" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="30">
+    <text x="125" y="275">Host</text>
+    <text x="450" y="299">Swamp</text>
+    <text x="775" y="178">Guest 1</text>
+    <text x="775" y="368">Guest 2</text>
+  </g>
+</svg>

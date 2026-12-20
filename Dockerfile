@@ -1,5 +1,5 @@
 # Use latest stable channel SDK.
-FROM dart:3.13.7 AS build
+FROM dart:3.14.3 AS build
 
 # Configure Git to avoid hardlink issues in Docker
 RUN git config --global core.autocrlf false && \
@@ -14,8 +14,7 @@ RUN mkdir -p ../api
 COPY api/pubspec.* ../api/
 COPY server/pubspec.* ./
 
-# Use a modified pub get approach to avoid git cache issues
-RUN dart pub get --no-precompile
+RUN dart pub get
 
 # Copy app source code (except anything in .dockerignore) and AOT compile app.
 COPY server .

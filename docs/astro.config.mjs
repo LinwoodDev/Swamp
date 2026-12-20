@@ -1,23 +1,18 @@
 import { defineConfig } from "astro/config";
-import { unified } from "@astrojs/markdown-remark";
+import linwoodStarlight from "@linwooddev/starlight-style";
 import starlight from "@astrojs/starlight";
 import react from "@astrojs/react";
-import remarkHeadingID from "remark-heading-id";
-import remarkGemoji from "remark-gemoji";
-import AstroPWA from "@vite-pwa/astro";
+import { AstroPWAIntegration } from "@vite-pwa/astro";
 import manifest from "./webmanifest.json";
 
 // https://astro.build/config
 export default defineConfig({
   site: "https://swamp.linwood.dev",
-  markdown: {
-    processor: unified({ remarkPlugins: [remarkHeadingID, remarkGemoji] }),
-  },
   integrations: [
     starlight({
+      plugins: [linwoodStarlight()],
       title: "Linwood Swamp",
       customCss: [
-        "./src/styles/linwood-style.scss",
         "./src/styles/custom.scss",
       ],
       logo: {
@@ -33,8 +28,6 @@ export default defineConfig({
       ],
       components: {
         Head: "./src/components/Head.astro",
-        Footer: "./src/components/Footer.astro",
-        ContentPanel: "./src/components/ContentPanel.astro",
       },
       sidebar: [
         {
@@ -48,7 +41,14 @@ export default defineConfig({
         },
         {
           label: "Downloads",
-          link: "/downloads/",
+          items: [
+            { label: "Overview", slug: "downloads" },
+            { label: "Docker", slug: "downloads/docker" },
+            { label: "Linux", slug: "downloads/linux" },
+            { label: "macOS", slug: "downloads/macos" },
+            { label: "Windows", slug: "downloads/windows" },
+            { label: "Build from source", slug: "downloads/build-your-own" },
+          ],
         },
         {
           label: "Community",
@@ -89,14 +89,15 @@ export default defineConfig({
         },
       ],
     }),
-    AstroPWA({
-      workbox: {
+    AstroPWAIntegration({
+      includeManifestIcons: false,
+      generateSW: {
         skipWaiting: true,
         clientsClaim: true,
         navigateFallback: "/404",
         ignoreURLParametersMatching: [/./],
         globPatterns: [
-          "**/*.{html,js,css,png,svg,json,ttf,pf_fragment,pf_index,pf_meta,pagefind,wasm}",
+          "**/*.{html,js,css,png,svg,json,woff2,pf_fragment,pf_index,pf_meta,pagefind,wasm}",
         ],
       },
       experimental: {

@@ -9,10 +9,12 @@ final _unreleased = RegExp(r'^## Unreleased[ \t]*$', multiLine: true);
 void main(List<String> args) {
   try {
     if (args.isEmpty || args.length == 1 && args.single == '--help') {
-      stdout.writeln('Usage (from the repository root):\n'
-          '  dart tools/set_version.dart <version> [--no-changelog]\n'
-          '  dart tools/set_version.dart --changelog\n'
-          '  dart tools/set_version.dart --notes <version|Unreleased>');
+      stdout.writeln(
+        'Usage (from the repository root):\n'
+        '  dart tools/set_version.dart <version> [--no-changelog]\n'
+        '  dart tools/set_version.dart --changelog\n'
+        '  dart tools/set_version.dart --notes <version|Unreleased>',
+      );
       return;
     }
     final changelogFile = File('CHANGELOG.md');
@@ -24,10 +26,12 @@ void main(List<String> args) {
     final updateChangelog = !args.contains('--no-changelog');
     final versions = args.where((arg) => !arg.startsWith('--')).toList();
     if (versions.length > 1 ||
-        args.any((arg) =>
-            arg.startsWith('--') &&
-            arg != '--changelog' &&
-            arg != '--no-changelog') ||
+        args.any(
+          (arg) =>
+              arg.startsWith('--') &&
+              arg != '--changelog' &&
+              arg != '--no-changelog',
+        ) ||
         args.contains('--changelog') && args.contains('--no-changelog') ||
         versions.isEmpty && !args.contains('--changelog')) {
       throw FormatException('Expected an explicit version or --changelog.');
@@ -51,28 +55,37 @@ void main(List<String> args) {
         throw FormatException('The next version must differ from $current.');
       }
       server.writeAsStringSync(
-          serverContent.replaceFirst(_pubspecVersion, 'version: $version'));
+        serverContent.replaceFirst(_pubspecVersion, 'version: $version'),
+      );
       api.writeAsStringSync(
-          apiContent.replaceFirst(_pubspecVersion, 'version: $version'));
+        apiContent.replaceFirst(_pubspecVersion, 'version: $version'),
+      );
       stdout.writeln('Updated $current to $version.');
       return;
     }
-    if (RegExp('^## ${RegExp.escape(version)} \\(', multiLine: true)
-        .hasMatch(changelog)) {
+    if (RegExp(
+      '^## ${RegExp.escape(version)} \\(',
+      multiLine: true,
+    ).hasMatch(changelog)) {
       throw FormatException('Changelog already contains version $version.');
     }
     final notes = releaseNotes(changelog, 'Unreleased');
     final heading = _unreleased.firstMatch(changelog)!;
     final end = nextSection(changelog, heading.end);
     final date = DateTime.now().toIso8601String().substring(0, 10);
-    final updated = changelog.replaceRange(heading.start, end,
-        '## Unreleased\n\n## $version ($date)\n\n$notes\n\n');
+    final updated = changelog.replaceRange(
+      heading.start,
+      end,
+      '## Unreleased\n\n## $version ($date)\n\n$notes\n\n',
+    );
 
     // Validate all inputs before writing any release files.
     server.writeAsStringSync(
-        serverContent.replaceFirst(_pubspecVersion, 'version: $version'));
+      serverContent.replaceFirst(_pubspecVersion, 'version: $version'),
+    );
     api.writeAsStringSync(
-        apiContent.replaceFirst(_pubspecVersion, 'version: $version'));
+      apiContent.replaceFirst(_pubspecVersion, 'version: $version'),
+    );
     changelogFile.writeAsStringSync(updated.trimRight());
     stdout.writeln('Updated $current to $version and finalized release notes.');
   } on FormatException catch (error) {
@@ -85,20 +98,25 @@ void main(List<String> args) {
 }
 
 int nextSection(String changelog, int start) {
-  final next =
-      RegExp(r'^## ', multiLine: true).firstMatch(changelog.substring(start));
+  final next = RegExp(
+    r'^## ',
+    multiLine: true,
+  ).firstMatch(changelog.substring(start));
   return next == null ? changelog.length : start + next.start;
 }
 
 String releaseNotes(String changelog, String version) {
   final headings = version == 'Unreleased'
       ? _unreleased
-      : RegExp('^## ${RegExp.escape(version)} \\([^\\n]+\\)[ \\t]*\$',
-          multiLine: true);
+      : RegExp(
+          '^## ${RegExp.escape(version)} \\([^\\n]+\\)[ \\t]*\$',
+          multiLine: true,
+        );
   final matches = headings.allMatches(changelog).toList();
   if (matches.length != 1) {
     throw FormatException(
-        'Expected exactly one changelog section for $version.');
+      'Expected exactly one changelog section for $version.',
+    );
   }
   final heading = matches.single;
   final notes = changelog
