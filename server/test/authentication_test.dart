@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:consoler/consoler.dart';
+import 'package:networker_crypto/networker_crypto.dart' show AesGcm;
 import 'package:swamp/swamp.dart';
 import 'package:swamp_api/connection.dart';
 import 'package:test/test.dart';
@@ -118,6 +119,21 @@ void main() {
     late SwampServer server;
     final clients = <RawSwampConnection>[];
 
+    Future<SwampConnection> secureClient(
+      Uri address,
+      SwampRole role, {
+      String? token,
+    }) async {
+      final client = await SwampConnection.buildSecure(
+        address,
+        AesGcm.with256bits(),
+        role: role,
+        accessToken: token,
+      );
+      clients.add(client);
+      return client;
+    }
+
     tearDown(() async {
       for (final client in clients) {
         await client.close();
@@ -197,6 +213,30 @@ void main() {
       );
     });
 
+    test('a rejected guest can retry the same invite with a token', () async {
+      server = _authenticatedServer(host, port);
+      await server.init();
+      final creator = await secureClient(uri, .host, token: 'creator');
+      final room = await creator.initRoom();
+      final invite = await creator.getSecureAddress();
+      expect(creator.isServer, isTrue);
+      expect(invite.scheme, 'swamp+ws');
+      expect(invite.toString(), isNot(contains('creator')));
+
+      for (final token in [null, 'invalid']) {
+        final rejected = await secureClient(invite, .join, token: token);
+        await expectLater(
+          rejected.initRoom(),
+          throwsA(isA<SwampAuthenticationException>()),
+        );
+      }
+      final member = await secureClient(invite, .join, token: 'guest');
+      final joined = await member.initRoom();
+      expect(member.isServer, isFalse);
+      expect(joined.roomId, room.roomId);
+      expect(joined.currentId, isNot(room.currentId));
+    });
+
     test(
       'can allow anonymous connections but restrict room creation',
       () async {
@@ -206,26 +246,33 @@ void main() {
           withConsole: false,
           minLogLevel: LogLevel.error,
           authentication: SwampAuthentication(
-            sources: [StaticAuthenticationSource(const {})],
+            sources: [
+              StaticAuthenticationSource({
+                'creator': const AuthenticatedUser(id: 'user-1'),
+              }),
+            ],
             policy: const AuthenticationPolicy(requireForConnection: false),
           ),
         );
         await server.init();
-        final client = RawSwampConnection(server: uri);
-        clients.add(client);
-        await client.init();
-        final failed = client
-            .registerNamedFunction(SwampEvent.roomCreationFailed)
-            .read
-            .first;
+        final denied = await secureClient(uri, .host);
+        final reason = denied.onCreationFailed.first;
+        await expectLater(denied.initRoom(), throwsStateError);
+        expect(await reason, CreationFailedReason.unauthorized);
 
-        client.sendNamedFunction(SwampCommand.createRoom, Uint8List(0));
+        final creator = await secureClient(uri, .host, token: 'creator');
+        final room = await creator.initRoom();
+        final invite = await creator.getSecureAddress();
+        final guest = await secureClient(invite, .join, token: '');
+        final joined = await guest.initRoom();
+        expect(joined.roomId, room.roomId);
 
-        final packet = await failed.timeout(const Duration(seconds: 2));
-        expect(
-          CreationFailedReason.fromValue(packet.data.single),
-          CreationFailedReason.unauthorized,
-        );
+        final received = creator.messagePipe.read.first;
+        final message = utf8.encode('Hello from a guest');
+        await guest.messagePipe.sendMessage(message, room.currentId);
+        final packet = await received.timeout(const Duration(seconds: 2));
+        expect(packet.channel, joined.currentId);
+        expect(packet.data, message);
       },
     );
   });

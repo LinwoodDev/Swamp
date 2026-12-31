@@ -157,16 +157,14 @@ class SwampServer extends NetworkerSocketServer {
   }
 
   void _rejectUnauthorizedCommand(Channel channel) {
-    _sendAuthenticationFailed(channel);
-    closeConnection(channel);
-  }
-
-  void _sendAuthenticationFailed(Channel channel) {
-    _rpcPipe.sendNamedFunction(
-      SwampEvent.authenticationFailed,
-      Uint8List(0),
-      channel: channel,
+    // The RPC pipe queues writes asynchronously. Queue the rejection directly
+    // on the socket before closing removes the channel from the server.
+    final packet = RpcNetworkerPacket.named(
+      name: SwampEvent.authenticationFailed,
+      data: Uint8List(0),
     );
+    getConnectionInfo(channel)?.sendMessage(_rpcPipe.encode(packet));
+    closeConnection(channel);
   }
 
   Future<void> _authenticateConnection(Channel channel, Uint8List data) async {
@@ -201,8 +199,7 @@ class SwampServer extends NetworkerSocketServer {
         }
         return;
       case AuthenticationAttemptResult.rejected:
-        _sendAuthenticationFailed(channel);
-        closeConnection(channel);
+        _rejectUnauthorizedCommand(channel);
         return;
       case AuthenticationAttemptResult.inProgress:
         return;

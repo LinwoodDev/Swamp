@@ -9,6 +9,7 @@ environment:
 
 # Add regular dependencies here.
 dependencies:
+  crypto: ^3.0.0
   cryptography_plus: ^3.0.0
   networker:
     git:

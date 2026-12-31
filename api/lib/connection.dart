@@ -14,6 +14,7 @@ import 'models.dart';
 
 export 'models.dart';
 
+part 'src/address.dart';
 part 'src/info.dart';
 
 const kDefaultSwampSplit = ':';
@@ -63,10 +64,20 @@ class RawSwampConnection extends NetworkerPipe<Uint8List, RpcNetworkerPacket>
   bool get isServer => false;
 
   RawSwampConnection({
-    required this.server,
+    required Uri server,
     this.protocolVersion = kSwampProtocolVersion,
     this.accessToken,
-  });
+  }) : server = normalizeSwampAddress(server).removeFragment();
+
+  /// Requests that the relay remove a room-local player. Only the host can
+  /// remove players.
+  void kickPlayer(Channel player) {
+    RangeError.checkValueInInterval(player, 1, 0xffff, 'player');
+    sendNamedFunction(
+      SwampCommand.kickPlayer,
+      Uint8List.fromList([player >> 8, player & 0xff]),
+    );
+  }
 
   @override
   Future<void> close() {
@@ -105,18 +116,10 @@ class RawSwampConnection extends NetworkerPipe<Uint8List, RpcNetworkerPacket>
   Future<void> _init() async {
     await _channelSubscription?.cancel();
     _closedNotified = false;
-    var address = this.address;
-    final scheme = address.scheme;
-    if (scheme.startsWith(kSwampSchemePrefix)) {
-      address = address.replace(
-        scheme: scheme.substring(kSwampSchemePrefix.length),
-      );
-    }
-    if (!address.hasScheme) {
-      address = address.replace(scheme: 'wss');
-    }
+    // Room codes and keys are invite metadata. A browser WebSocket cannot
+    // connect to a URL with a fragment, even if the fragment is empty.
     final channel = _channel = WebSocketChannel.connect(
-      address,
+      server,
       protocols: [swampSubprotocol(protocolVersion)],
     );
     _channelSubscription = channel.stream.listen(
@@ -260,7 +263,7 @@ class SwampConnection extends RawSwampConnection {
     final key = await e2eePipe!.secretKey.extractBytes();
     return server.replace(
       fragment:
-          '${encodeRoomCode(id)}$split${encodeRoomCode(Uint8List.fromList(key))}',
+          '${roomCodeEncoder(id)}$split${roomCodeEncoder(Uint8List.fromList(key))}',
       scheme: '$kSwampSchemePrefix${server.scheme}',
     );
   }
@@ -319,7 +322,7 @@ class SwampConnection extends RawSwampConnection {
         ? roomCodeDecoder(address.fragment)
         : null;
     return SwampConnection(
-      server: address.replace(fragment: ''),
+      server: address,
       roomId: roomId,
       roomCodeEncoder: roomCodeEncoder ?? encodeRoomCode,
       roomCodeDecoder: roomCodeDecoder,
@@ -347,9 +350,14 @@ class SwampConnection extends RawSwampConnection {
     }
   }
 
+  /// Creates an encrypted room connection from a server address or invite.
+  ///
+  /// Pass [role] to reject an invite when hosting or a bare server when
+  /// joining. Without it the presence of a fragment determines the role.
   static Future<SwampConnection> buildSecure(
     Uri address,
     Cipher cipher, {
+    SwampRole? role,
     String Function(Uint8List) roomCodeEncoder = encodeRoomCode,
     Uint8List Function(String) roomCodeDecoder = decodeRoomCode,
     String split = kDefaultSwampSplit,
@@ -357,33 +365,63 @@ class SwampConnection extends RawSwampConnection {
     int protocolVersion = kSwampProtocolVersion,
     String? accessToken,
   }) async {
-    var roomId = address.hasFragment ? address.fragment : null;
-    SecretKey key;
-    if (roomId != null) {
-      var splitted = roomId.split(split);
-      if (splitted.length != 2 || splitted.any((part) => part.isEmpty)) {
-        throw FormatException(
-          'Secure Swamp addresses must include a room id and key',
-        );
-      }
-      roomId = splitted[0];
-      key = await cipher.newSecretKeyFromBytes(roomCodeDecoder(splitted[1]));
-    } else {
-      key = await cipher.newSecretKey();
+    if (role == SwampRole.host && address.hasFragment) {
+      throw const FormatException(
+        'Enter a Swamp server address without a room.',
+      );
     }
-    final e2ee = E2EENetworkerPipe(cipher: cipher, secretKey: key);
-    final connection = SwampConnection(
-      server: address.replace(fragment: ''),
-      roomId: roomId == null ? null : roomCodeDecoder(roomId),
+    final invite = role == SwampRole.join || address.hasFragment
+        ? decodeSwampInvite(
+            address,
+            split: split,
+            roomCodeDecoder: roomCodeDecoder,
+            keyLength: cipher.secretKeyLength,
+          )
+        : null;
+    final key = invite == null
+        ? await cipher.newSecretKey()
+        : await cipher.newSecretKeyFromBytes(invite.key);
+    return SwampConnection(
+      server: address,
+      roomId: invite?.room,
       roomCodeEncoder: roomCodeEncoder,
       roomCodeDecoder: roomCodeDecoder,
-      e2eePipe: e2ee,
+      e2eePipe: E2EENetworkerPipe(cipher: cipher, secretKey: key),
       flags: flags,
       split: split,
       protocolVersion: protocolVersion,
-      accessToken: accessToken,
+      accessToken: accessToken?.isEmpty == true ? null : accessToken,
     );
-    return connection;
+  }
+
+  /// Connects and waits for room admission, including guest authentication.
+  ///
+  /// [init] alone completes as soon as the room request has been sent.
+  Future<RoomInfo> initRoom() async {
+    // Listen before sending. A server may reject a guest immediately before
+    // closing the socket, even though no authenticate command was sent.
+    final admission = Rx.merge<RoomInfo>([
+      onRoomInfo,
+      read
+          .where(
+            (p) => p.data.function == SwampEvent.authenticationFailed.index,
+          )
+          .map((_) => throw const SwampAuthenticationException()),
+      onCreationFailed.map(
+        (reason) =>
+            throw StateError('Swamp room creation failed: ${reason.name}'),
+      ),
+      onJoinFailed.map(
+        (reason) => throw StateError('Swamp room join failed: ${reason.name}'),
+      ),
+      onClosed.map((_) => throw StateError('The Swamp connection was closed.')),
+    ]).first;
+    await Future.wait([admission, init()], eagerError: true);
+    final info = await admission;
+    if (isClosed || isServer != (roomId == null)) {
+      throw StateError('Could not establish the Swamp room.');
+    }
+    return info;
   }
 
   @override

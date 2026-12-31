@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* Share encrypted room setup, invite validation and token storage across clients.
+* Keep room fragments out of browser WebSocket requests.
+* Send authentication failures before closing rejected connections so guests can retry with a token.
+
 ## 0.2.0 (2026-11-26)
 
 * Add optional authentication and room creation authorization, including client access token support.

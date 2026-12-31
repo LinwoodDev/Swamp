@@ -630,10 +630,7 @@ void main() {
           .read
           .listen((packet) => kicked.complete());
 
-      client2.sendNamedFunction(
-        SwampCommand.kickPlayer,
-        Uint8List.fromList([0, 1]),
-      );
+      client2.kickPlayer(1);
 
       try {
         await expectLater(
@@ -654,10 +651,7 @@ void main() {
             kicked.complete(KickReason.fromValue(packet.data[0]));
           });
 
-      client1.sendNamedFunction(
-        SwampCommand.kickPlayer,
-        Uint8List.fromList([0, 2]),
-      );
+      client1.kickPlayer(2);
 
       try {
         expect(await kicked.future, KickReason.kicked);
