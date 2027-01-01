@@ -108,7 +108,10 @@ enum SwampCommand with RpcFunctionName {
   setApplication,
 
   /// Authenticate the connection with a bearer token.
-  authenticate;
+  authenticate,
+
+  /// Request to lock or reopen the current room.
+  setRoomLocked;
 
   @override
   RpcNetworkerMode get mode => RpcNetworkerMode.any;
@@ -125,6 +128,9 @@ extension type const RoomFlags._(int value) {
   /// Flag indicating if the host should switch when the current host leaves.
   static const switchHostOnLeaveFlag = 0x04;
 
+  /// Prevents new players from joining the room.
+  static const lockedFlag = 0x08;
+
   const RoomFlags([int value = 0]) : this._(value);
 
   /// Builds a [RoomFlags] instance with specified options.
@@ -132,10 +138,12 @@ extension type const RoomFlags._(int value) {
     bool darkRoom = false,
     bool playerVisibility = false,
     bool switchHostOnLeave = false,
+    bool locked = false,
   }) : this._(
          (darkRoom ? darkRoomFlag : 0) |
              (playerVisibility ? playerVisibilityFlag : 0) |
-             (switchHostOnLeave ? switchHostOnLeaveFlag : 0),
+             (switchHostOnLeave ? switchHostOnLeaveFlag : 0) |
+             (locked ? lockedFlag : 0),
        );
 
   /// Whether the room is a dark room.
@@ -147,15 +155,20 @@ extension type const RoomFlags._(int value) {
   /// Whether the host role switches when the host leaves.
   bool get isSwitchHostOnLeave => value & switchHostOnLeaveFlag != 0;
 
+  /// Whether new players are prevented from joining.
+  bool get isLocked => value & lockedFlag != 0;
+
   /// Returns a new [RoomFlags] with updated values.
   RoomFlags withValues({
     bool? darkRoom,
     bool? playerVisibility,
     bool? switchHostOnLeave,
+    bool? locked,
   }) => RoomFlags.build(
     darkRoom: darkRoom ?? isDarkRoom,
     playerVisibility: playerVisibility ?? isPlayerVisibility,
     switchHostOnLeave: switchHostOnLeave ?? isSwitchHostOnLeave,
+    locked: locked ?? isLocked,
   );
 }
 
@@ -180,16 +193,19 @@ final class RoomInfo {
     required this.roomId,
   });
 
-  /// Creates a [RoomInfo] instance from a byte array.
+  /// Decodes one or two big-endian flag bytes followed by two 16-bit
+  /// fields and the fixed eight-byte room ID.
   factory RoomInfo.fromBytes(Uint8List data) {
-    if (data.length < 5) {
-      throw FormatException('Room info packets must contain at least 5 bytes');
+    final flagBytes = data.length - 12;
+    if (flagBytes != 1 && flagBytes != 2) {
+      throw FormatException('Room info packets must contain 13 or 14 bytes');
     }
+    final bytes = ByteData.sublistView(data);
     return RoomInfo(
-      flags: data[0],
-      maxPlayers: data[1] << 8 | data[2],
-      currentId: data[3] << 8 | data[4],
-      roomId: data.sublist(5),
+      flags: flagBytes == 1 ? data[0] : bytes.getUint16(0),
+      maxPlayers: bytes.getUint16(flagBytes),
+      currentId: bytes.getUint16(flagBytes + 2),
+      roomId: data.sublist(flagBytes + 4),
     );
   }
 
@@ -225,6 +241,7 @@ enum JoinFailedReason {
   banned,
   applicationMismatch,
   serverFull,
+  roomLocked,
   unknown;
 
   int get value => this == unknown ? 0xFF : index;

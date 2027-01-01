@@ -68,7 +68,7 @@ handshake headers. Use `wss` in production.
 
 #### Room Info Update (`0x01`) {#room-info-update}
 
-Sent after you create or join a room.
+Sent after you create or join a room and to all members when the host changes the room lock.
 
 |                |                       |                   |                 |
 | -------------- | --------------------- | ----------------- | --------------- |
@@ -126,6 +126,7 @@ Sent when the server rejects a join request.
 | 0x02   | Banned from room     |
 | 0x03   | Application mismatch |
 | 0x04   | Server is full       |
+| 0x05   | Room is locked       |
 | 0xFF   | Unknown error        |
 
 #### Room creation failed (`0x05`) {#room-creation-failed}
@@ -231,6 +232,14 @@ Set an application ID before creating or joining a room. The room inherits the h
 
 Send an empty byte array to remove the application restriction.
 
+#### Set Room Locked (`0x08`) {#set-room-locked}
+
+*Host only*
+
+Send one byte, `0x01` to lock the room or `0x00` to reopen it. Existing players stay connected and the player limit stays the same. The server ignores invalid payloads and requests from guests.
+
+In Dart, use `connection.setRoomLocked(true)` or `connection.setRoomLocked(false)`. Check `RoomFlags(info.flags).isLocked` on the next `onRoomInfo` update. Guests can handle `JoinFailedReason.roomLocked` through `onJoinFailed`.
+
 ## Room Flags
 
 Combine flags with bitwise OR. The server returns the flags in [Room Info Update](#room-info-update).
@@ -240,6 +249,7 @@ Combine flags with bitwise OR. The server returns the flags in [Room Info Update
 | `0x01` | Dark room | Rejects creation when `noDarkRooms` is enabled. |
 | `0x02` | Player visibility | All players still receive join and leave events and can request the player list. |
 | `0x04` | Switch host on leave | The room still closes when the host leaves. |
+| `0x08` | Locked | Rejects new joins until the host [reopens the room](#set-room-locked). |
 
 :::caution
 The current server exposes player IDs to room members even in dark rooms. Do not rely on these flags to hide membership.

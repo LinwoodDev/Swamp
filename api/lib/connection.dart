@@ -69,6 +69,14 @@ class RawSwampConnection extends NetworkerPipe<Uint8List, RpcNetworkerPacket>
     this.accessToken,
   }) : server = normalizeSwampAddress(server).removeFragment();
 
+  /// Asks the relay to block or allow new joins. Only the host can do this.
+  void setRoomLocked(bool locked) {
+    sendNamedFunction(
+      SwampCommand.setRoomLocked,
+      Uint8List.fromList([locked ? 1 : 0]),
+    );
+  }
+
   /// Requests that the relay remove a room-local player. Only the host can
   /// remove players.
   void kickPlayer(Channel player) {

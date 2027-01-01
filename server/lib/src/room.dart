@@ -12,7 +12,8 @@ final class SwampRoom {
   final Uint8List roomId;
 
   /// Flags configuring the room's behavior.
-  final RoomFlags roomFlags;
+  RoomFlags get roomFlags => _roomFlags;
+  RoomFlags _roomFlags;
 
   /// The maximum number of players allowed in the room.
   final Channel maxPlayers;
@@ -26,7 +27,7 @@ final class SwampRoom {
 
   SwampRoom._(
     this.roomId, {
-    this.roomFlags = const RoomFlags(),
+    this._roomFlags = const RoomFlags(),
     this.application,
     required this.maxPlayers,
   });
@@ -136,7 +137,7 @@ final class SwampRoomManager extends SimpleNetworkerPipe<RpcNetworkerPacket> {
   /// Attempts to add a player to a room.
   ///
   /// Returns the [SwampRoom] if successful, or `null` if the room wasn't found,
-  /// the room or server is full, or the application ID doesn't match.
+  /// the room is locked or full, the server is full, or the application IDs differ.
   SwampRoom? joinRoom(Uint8List roomId, Channel player) {
     final room = getRoom(roomId);
     if (room == null) {
@@ -152,6 +153,10 @@ final class SwampRoomManager extends SimpleNetworkerPipe<RpcNetworkerPacket> {
         room.application != null &&
         !_listEquality.equals(room.application!, application)) {
       _sendJoinFailed(player, JoinFailedReason.applicationMismatch);
+      return null;
+    }
+    if (room.roomFlags.isLocked) {
+      _sendJoinFailed(player, JoinFailedReason.roomLocked);
       return null;
     }
     if (room.maxPlayers != 0 && room.players.length >= room.maxPlayers) {
@@ -333,6 +338,21 @@ final class SwampRoomManager extends SimpleNetworkerPipe<RpcNetworkerPacket> {
       _rooms.remove(room);
     }
     return true;
+  }
+
+  /// Changes admission for the host's room without affecting current players.
+  void setRoomLocked(Channel requester, bool locked) {
+    final room = getChannelRoom(requester);
+    if (room == null || room.getChannel(requester) != kAuthorityChannel) return;
+    if (room.roomFlags.isLocked == locked) return;
+
+    final flags = room.roomFlags.value;
+    room._roomFlags = RoomFlags(
+      locked ? flags | RoomFlags.lockedFlag : flags & ~RoomFlags.lockedFlag,
+    );
+    for (final player in room.players) {
+      sendRoomInfo(player);
+    }
   }
 
   bool kickPlayer(

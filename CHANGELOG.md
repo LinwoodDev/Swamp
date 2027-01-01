@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Accept 16-bit flags in Dart room info updates while continuing to send 8-bit flags.
+* Let hosts lock and reopen rooms. New guests receive `roomLocked` when a room is locked.
 * Share encrypted room setup, invite validation and token storage across clients.
 * Keep room fragments out of browser WebSocket requests.
 * Send authentication failures before closing rejected connections so guests can retry with a token.

@@ -300,6 +300,20 @@ class SwampServer extends NetworkerSocketServer {
         roomManager.leaveRoom(event.channel);
         log('Client ${event.channel} left room', LogLevel.info);
       })
+      ..registerNamedFunction(SwampCommand.setRoomLocked).read.listen((event) {
+        if (!_isConnectionAuthorized(event.channel)) {
+          _rejectUnauthorizedCommand(event.channel);
+          return;
+        }
+        if (event.data.length != 1 || event.data.single > 1) {
+          log(
+            'Invalid room lock packet from ${event.channel}',
+            LogLevel.warning,
+          );
+          return;
+        }
+        roomManager.setRoomLocked(event.channel, event.data.single == 1);
+      })
       ..registerNamedFunction(SwampCommand.kickPlayer).read.listen((event) {
         if (!_isConnectionAuthorized(event.channel)) {
           _rejectUnauthorizedCommand(event.channel);
